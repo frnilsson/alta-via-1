@@ -1,11 +1,11 @@
 var COLORS = {"1": "#1b9e77", "2": "#d95f02", "3": "#7570b3", "4": "#e7298a", "5": "#66a61e", "6": "#e6ab02", "7": "#a6761d", "8": "#6b7280", "9": "#6b7280"};
 
-var map = L.map('map');
+var map = L.map('map', {zoomSnap: 0.1});
 var INIT_BOUNDS = [[46.1389, 12.00423], [46.69972, 12.2175]];
 var DAY_BOUNDS = {"1": [[46.6657, 12.08035], [46.69972, 12.09491]], "2": [[46.61201, 12.01226], [46.66635, 12.08467]], "3": [[46.52763, 12.00423], [46.61201, 12.06996]], "4": [[46.436897, 12.04045], [46.53236, 12.1277]], "5": [[46.35439, 12.01571], [46.43709, 12.12485]], "6": [[46.28525, 12.03086], [46.35755, 12.16366]], "7": [[46.26178, 12.15207], [46.28905, 12.17624]], "8": [[46.20901, 12.11436], [46.26183, 12.2174]], "9": [[46.1389, 12.1867], [46.221967, 12.2175]]};
 [2,3,4,8].forEach(function(day) { DAY_BOUNDS[day] = L.latLngBounds(TRACKS[day].segs.flatMap(function(s) { return s.pts; })); });
 DAY_BOUNDS[9] = DAY_BOUNDS[8];
-map.fitBounds(INIT_BOUNDS, {padding: [15, 15]});
+map.fitBounds(INIT_BOUNDS, {paddingTopLeft: [15, 15], paddingBottomRight: [25, 50]});
 var topo = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
   maxZoom: 17, subdomains: 'abc',
   attribution: 'Map data &copy; OpenStreetMap contributors, SRTM | style &copy; OpenTopoMap (CC-BY-SA)'
@@ -24,7 +24,7 @@ homeCtl.onAdd = function(map) {
   b.setAttribute('aria-label', 'Back to full route');
   L.DomEvent.disableClickPropagation(b);
   L.DomEvent.on(b, 'click', function() {
-    map.flyToBounds(INIT_BOUNDS, {padding: [15, 15], duration: 0.8});
+    map.flyToBounds(INIT_BOUNDS, {paddingTopLeft: [15, 15], paddingBottomRight: [25, 50], duration: 0.8});
   });
   return b;
 };
@@ -118,6 +118,7 @@ function hutIcon(t) {
   return L.divIcon({className:'', html: html, iconSize:[s,s], iconAnchor:[s/2,s/2]});
 }
 HUTS.forEach(function(h) {
+  if (h.name === 'Bolzano Bellunese' || h.type === 'end') return;
   if (h.type === 'decision') {
     L.marker([h.lat, h.lon], {
       icon: hutIcon(h.type),
@@ -127,6 +128,10 @@ HUTS.forEach(function(h) {
       .addTo(map);
     return;
   }
+  if (h.type === 'start' || h.type === 'end') {
+    L.marker([h.lat, h.lon], {icon: hutIcon(h.type), title: h.name, alt: h.name}).bindPopup(h.type === 'start' ? 'Lago di Braies — start' : 'Belluno — trip endpoint. Transfer from La Pissa; not part of the hiking line.', {maxWidth: 150}).addTo(map);
+    return;
+  }
   // The map is intentionally dense at full-route scale. Solid hut icons sit on the
   // walking line; hollow huts are nearby references only and have no route spur.
   // Keep symbols visual rather than stacking overlapping tap targets.
@@ -134,9 +139,26 @@ HUTS.forEach(function(h) {
     title: h.name, alt: h.name})
     .addTo(map);
 });
+// Schematic bus connection; kept separate from hiking tracks and elevation data.
+var hikePts = concatPts('9');
+var hikeEnd = hikePts[hikePts.length - 1];
+var belluno = HUTS.find(function(h) { return h.type === 'end'; });
+if (belluno && hikeEnd) {
+  var busEnd = [belluno.lat, belluno.lon];
+  DAY_BOUNDS[8].extend(L.latLngBounds(hikePts));
+  DAY_BOUNDS[8].extend(busEnd);
+  L.polyline([hikeEnd, busEnd], {color:'white', weight:7, dashArray:'1 10', opacity:0.95, interactive:false}).addTo(map);
+  L.polyline([hikeEnd, busEnd], {color:'#174a5b', weight:4, dashArray:'1 10', opacity:1})
+    .bindTooltip('bus', {permanent:true, direction:'right', offset:[8,0], className:'bus-label'})
+    .bindPopup('Bus transfer to Belluno: schematic connection, not an exact route.', {maxWidth:150}).addTo(map);
+  L.marker(hikeEnd, {icon:hutIcon('end'), title:'La Pissa - hiking finish', alt:'La Pissa - hiking finish'})
+    .bindPopup('La Pissa - hiking finish. Bus transfer to Belluno.', {maxWidth:150}).addTo(map);
+  L.marker(busEnd, {icon:hutIcon('altnight'), title:'Belluno - approximate city point', alt:'Belluno - approximate city point'})
+    .bindPopup('Belluno - city point for transfer; hotel location not verified.', {maxWidth:150}).addTo(map);
+}
 // day number markers at mid-track; day cards provide the interactive detail view
-[1,2,3,4,5,6,7,8,9].forEach(function(d) {
-  var pts = concatPts(d);
+[1,2,3,4,5,6,7,8].forEach(function(d) {
+  var pts = d === 8 ? concatPts(8).concat(concatPts(9)) : concatPts(d);
   var mid = pts[Math.floor(pts.length/2)];
   var icon = L.divIcon({className:'', html:'<div class="daynum" style="background:'+COLORS[d]+'">'+d+'</div>',
     iconSize:[18,18], iconAnchor:[9,9]});
@@ -171,4 +193,4 @@ document.querySelectorAll('.daycard').forEach(function(card) {
 // Reveal interactive controls only after initialization succeeds.
 document.documentElement.classList.add("js-ready");
 map.invalidateSize();
-map.fitBounds(INIT_BOUNDS, {padding: [15, 15], animate: false});
+map.fitBounds(INIT_BOUNDS, {paddingTopLeft: [15, 15], paddingBottomRight: [25, 50], animate: false});
