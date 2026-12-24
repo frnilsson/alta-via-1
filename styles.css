@@ -108,3 +108,10 @@
 .profile-link { display: block; color: #376452; text-decoration: none; }
 .profile-link span { display: block; padding: 7px 10px 9px; font-size: 12px; font-weight: 650; text-align: right; }
 .profile-link:hover span { text-decoration: underline; }
+
+/* Slightly smaller daily profiles; full-size links remain available. */
+.profile-plot { width: 90%; margin-inline: auto; }
+@media (max-width: 560px) { .profile-plot { width: 100%; } }
+[data-day="2"] .profile { --profile-accent: #d95f02; }
+[data-day="3"] .profile { --profile-accent: #7570b3; }
+[data-day="4"] .profile { --profile-accent: #e7298a; }
