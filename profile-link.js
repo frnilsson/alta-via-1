@@ -47,10 +47,6 @@ var PROFILE_SAMPLES = [[[0, 1502], [0.1, 1502], [0.2, 1498], [0.3, 1497], [0.4, 
   indicator.setAttribute('pointer-events','none'); indicator.setAttribute('visibility','hidden'); indicator.setAttribute('aria-hidden','true');
   dot.setAttribute('r','6'); dot.setAttribute('fill','#fff'); dot.setAttribute('stroke','#283b47'); dot.setAttribute('stroke-width','3');
   indicator.appendChild(dot); svg.appendChild(indicator);
-  var status = document.createElement('p');
-  status.style.cssText = 'margin:6px 0 0;font-size:13px;color:#334b40';
-  status.textContent = 'Hover or tap near the route on the map to locate it on this profile.';
-  svg.parentNode.insertBefore(status, svg.nextSibling);
   var control = L.control({position:'bottomleft'});
   control.onAdd = function () {
     var el = L.DomUtil.create('div');
@@ -89,12 +85,11 @@ var PROFILE_SAMPLES = [[[0, 1502], [0.1, 1502], [0.2, 1498], [0.3, 1497], [0.4, 
       mark.setAttribute('cy', 445 - 240*(elevation-low)/(high-low));
       mark.setAttribute('visibility', 'visible');
     });
-    var x=60+920*(offsets[day]+distance)/112, y=270-230*elevation/3000;
+    var x=60+920*(offsets[day]+distance)/112, y=Math.min(231.7,270-230*elevation/3000);
     dot.setAttribute('cx',x); dot.setAttribute('cy',y); indicator.setAttribute('visibility','visible');
     var a=chosen.e.a, b=chosen.e.b, f=chosen.f;
     mapDot.setLatLng([a[0]+f*(b[0]-a[0]),a[1]+f*(b[1]-a[1])]); if (!map.hasLayer(mapDot)) mapDot.addTo(map);
-    var label='Day '+(day+1)+' · '+distance.toFixed(1)+' km · ≈'+Math.round(elevation)+' m';
-    status.textContent='Map position: '+label+' (terrain estimate)'+(ambiguous?' — overlapping route; position may be ambiguous.':'.');
+    var label='Day '+(day+1)+' · '+distance.toFixed(1)+' km · ≈'+Math.round(elevation)+' m'+(elevation<500?' (below chart range)':'');
     control.el.textContent=label+(ambiguous?' · overlapping route':'')+' (estimate)';
     lastSelection={day:day,km:distance};
   }
