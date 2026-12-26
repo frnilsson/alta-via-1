@@ -3,8 +3,8 @@ var COLORS = {"1": "#1b9e77", "2": "#d95f02", "3": "#7570b3", "4": "#e7298a", "5
 var map = L.map('map', {zoomSnap: 0.1});
 var INIT_BOUNDS = [[46.1389, 12.00423], [46.69972, 12.2175]];
 var DAY_BOUNDS = {"1": [[46.6657, 12.08035], [46.69972, 12.09491]], "2": [[46.61201, 12.01226], [46.66635, 12.08467]], "3": [[46.52763, 12.00423], [46.61201, 12.06996]], "4": [[46.436897, 12.04045], [46.53236, 12.1277]], "5": [[46.35439, 12.01571], [46.43709, 12.12485]], "6": [[46.28525, 12.03086], [46.35755, 12.16366]], "7": [[46.26178, 12.15207], [46.28905, 12.17624]], "8": [[46.20901, 12.11436], [46.26183, 12.2174]], "9": [[46.1389, 12.1867], [46.221967, 12.2175]]};
-[2,3,4,8].forEach(function(day) { DAY_BOUNDS[day] = L.latLngBounds(TRACKS[day].segs.flatMap(function(s) { return s.pts; })); });
-DAY_BOUNDS[9] = DAY_BOUNDS[8];
+[2,3,4].forEach(function(day) { DAY_BOUNDS[day] = L.latLngBounds(TRACKS[day].segs.flatMap(function(s) { return s.pts; })); });
+DAY_BOUNDS[7] = L.latLngBounds(TRACKS[7].segs.concat(TRACKS[8].segs).flatMap(function(s) { return s.pts; })); DAY_BOUNDS[8] = L.latLngBounds(TRACKS[9].segs.flatMap(function(s) { return s.pts; })); DAY_BOUNDS[9] = DAY_BOUNDS[8];
 map.fitBounds(INIT_BOUNDS, {paddingTopLeft: [15, 15], paddingBottomRight: [25, 50]});
 var topo = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
   maxZoom: 17, subdomains: 'abc',
@@ -39,7 +39,7 @@ function drawSegs(key, color) {
     var opt = {color: color, weight: 4, opacity: 0.95};
     if (s.style === 'schematic') { opt.weight = 3; }
     if (s.style === 'ferrata') { opt.color = '#c026d3'; opt.weight = 3; opt.dashArray = '7 5'; }
-    if (s.style === 'alternate') { opt.color = '#5b7fa6'; opt.weight = 3; }
+    if (s.style === 'alternate') { opt.color = key === '8' ? COLORS[7] : key === '9' ? COLORS[8] : '#5b7fa6'; opt.weight = 3; }
     var line = L.polyline(s.pts, opt).addTo(map);
     line._baseStyle = Object.assign({}, opt);
     ROUTE_LAYERS[key].push(line);
@@ -49,7 +49,7 @@ function emphasizeDay(day) {
   Object.keys(ROUTE_LAYERS).forEach(function(key) {
     ROUTE_LAYERS[key].forEach(function(line) { line.setStyle(line._baseStyle); });
   });
-  var keys = (day === 8 || day === 9) ? ["8", "9"] : [String(day)];
+  var keys = day === 7 ? ["7", "8"] : ((day === 8 || day === 9) ? ["9"] : [String(day)]);
   keys.forEach(function(key) {
     (ROUTE_LAYERS[key] || []).forEach(function(line) {
       line.setStyle({weight: line._baseStyle.weight + 2, opacity: 1});
@@ -122,9 +122,9 @@ HUTS.forEach(function(h) {
   if (h.type === 'decision') {
     L.marker([h.lat, h.lon], {
       icon: hutIcon(h.type),
-      title: 'Decision point — Day 8: Ferrata or Bianchet',
-      alt: 'Decision point — Day 8: Ferrata or Bianchet'
-    }).bindPopup('<b>Decision point — Day 8: Ferrata or Bianchet</b><br>At Rifugio Pian de Fontana, choose on the morning of Day 8 after the hut keeper’s conditions check: <b>A</b> Ferrata Piero Rossi → 7° Alpini, or <b>B</b> continue via Rifugio Bianchet to La Pissa, then transfer to a Belluno hotel that evening.')
+      title: 'Route junction — Day 7: Pian de Fontana to Bianchet',
+      alt: 'Route junction — Day 7: Pian de Fontana to Bianchet'
+    }).bindPopup('<b>Route junction — Day 7: Pian de Fontana to Bianchet</b><br>Pian de Fontana is a break on Day 7. Continue via the non-ferrata route to Bianchet for the overnight stay; check conditions with the hut keeper.')
       .addTo(map);
     return;
   }
