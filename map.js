@@ -38,7 +38,7 @@ function drawSegs(key, color) {
   TRACKS[key].segs.forEach(function(s) {
     var opt = {color: color, weight: 4, opacity: 0.95};
     if (s.style === 'schematic') { opt.weight = 3; }
-    if (s.style === 'ferrata') { opt.color = '#c026d3'; opt.weight = 3; opt.dashArray = '7 5'; }
+    if (s.style === 'tunnel') { opt.dashArray = '6 6'; } if (s.style === 'ferrata') { opt.color = '#c026d3'; opt.weight = 3; opt.dashArray = '7 5'; }
     if (s.style === 'alternate') { opt.color = key === '8' ? COLORS[7] : key === '9' ? COLORS[8] : '#5b7fa6'; opt.weight = 3; }
     var line = L.polyline(s.pts, opt).addTo(map);
     line._baseStyle = Object.assign({}, opt);
